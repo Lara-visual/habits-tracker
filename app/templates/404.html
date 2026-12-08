@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Страница не найдена — Привычка</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/icon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <main class="main">
+    <div class="error-page">
+      <div>
+        <div class="error-code">404</div>
+        <h1>Страница не найдена</h1>
+        <p>Возможно, ссылка устарела или привычка была удалена. Вернитесь к сегодняшнему плану.</p>
+        <a class="btn btn-primary" href="{{ url_for('main.today') }}">На главную</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

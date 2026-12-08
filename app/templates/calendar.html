@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Календарь — Привычка{% endblock %}
+{% block topbar %}Календарь · {{ month|month_ru }} {{ month.year }}{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Теплокарта</div>
+      <h1>{{ month|month_ru }} {{ month.year }}</h1>
+      <p class="subtitle">Чем насыщеннее цвет, тем больше привычек выполнено в этот день. Прошлые дни можно исправить.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.calendar_view', month=matrix.prev) }}">← Предыдущий</a>
+      <a class="btn btn-ghost" href="{{ url_for('main.calendar_view', month=today_date.strftime('%Y-%m')) }}">Сегодня</a>
+      <a class="btn btn-ghost" href="{{ url_for('main.calendar_view', month=matrix.next) }}">Следующий →</a>
+    </div>
+  </div>
+
+  <div class="calendar-layout">
+    <section class="panel calendar-panel">
+      <div class="calendar-head">
+        <div class="segmented">
+          <span class="segment is-active">{{ month|month_ru }} {{ month.year }}</span>
+        </div>
+        <a class="btn btn-sm btn-soft" href="{{ url_for('main.habit_new') }}">+ Привычка</a>
+      </div>
+
+      <div class="heatmap">
+        {% for name in weekdays %}
+          <span class="heat-weekday">{{ name }}</span>
+        {% endfor %}
+        {% for week in matrix.weeks %}
+          {% for cell in week %}
+            {% if cell.in_month %}
+              <a class="heat-cell {{ 'is-today' if cell.is_today }} {{ 'is-selected' if cell.date == selected_day }} {{ 'is-future' if cell.future }}"
+                 data-i="{{ cell.intensity }}"
+                 href="{{ url_for('main.calendar_view', month=month.strftime('%Y-%m'), day=cell.date.isoformat()) }}"
+                 title="{{ cell.date|dt }}: {{ cell.done }} из {{ cell.due }}">
+                {{ cell.day }}
+              </a>
+            {% else %}
+              <span class="heat-cell is-out">{{ cell.day }}</span>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+
+      <div class="heat-legend">
+        <span>Меньше</span>
+        <i style="background: color-mix(in srgb, var(--danger) 8%, var(--card-soft)); border: 1px solid var(--line);"></i>
+        <i style="background: color-mix(in srgb, var(--accent) 20%, var(--card));"></i>
+        <i style="background: color-mix(in srgb, var(--accent) 42%, var(--card));"></i>
+        <i style="background: color-mix(in srgb, var(--accent) 68%, var(--card));"></i>
+        <i style="background: var(--accent-strong);"></i>
+        <span>Больше</span>
+        <span style="margin-left: auto;">Пунктир — нечего выполнять</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="day-panel-title">
+        <div>
+          <div class="eyebrow">{{ selected_day|wd_full }}</div>
+          <h2>{{ selected_day|ru_date }}{% if selected_day.year != month.year %}, {{ selected_day.year }}{% endif %}</h2>
+        </div>
+        <span class="badge badge-brand">{{ done_count }} из {{ due_count }}</span>
+      </div>
+
+      {% if selected_day > today_date %}
+        <p class="day-summary">Это будущая дата. Отметить привычки можно будет в этот день.</p>
+      {% elif detail %}
+        <p class="day-summary">
+          {% if due_count == 0 %}
+            На этот день по расписанию ничего не запланировано.
+          {% elif done_count == due_count %}
+            Все запланированные привычки выполнены. Так держать!
+          {% else %}
+            Можно отметить выполненное или исправить прошлую отметку.
+          {% endif %}
+        </p>
+        <div class="day-list">
+          {% for item in detail %}
+            {% set habit = item.habit %}
+            <div class="day-item {{ 'is-done' if item.done }}" style="--habit-color: {{ habit.color }}">
+              <span class="habit-icon habit-icon-sm" style="--habit-color: {{ habit.color }}">{{ habit.icon }}</span>
+              <div class="day-item-body">
+                {{ habit.name }}
+                <small>
+                  {% if not item.scheduled %}Вне расписания
+                  {% elif item.done %}Выполнено
+                  {% else %}Не отмечено{% endif %}
+                  {% if habit.measurable %} · цель {{ habit.target_value }} {{ habit.unit }}{% endif %}
+                </small>
+              </div>
+              {% if selected_day <= today_date %}
+                <form method="post" action="{{ url_for('main.checkin') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="habit_id" value="{{ habit.id }}">
+                  <input type="hidden" name="date" value="{{ selected_day.isoformat() }}">
+                  <input type="hidden" name="done" value="{{ '0' if item.done else '1' }}">
+                  <input type="hidden" name="next" value="{{ url_for('main.calendar_view', month=month.strftime('%Y-%m'), day=selected_day.isoformat()) }}">
+                  <button class="habit-check {{ 'is-checked' if item.done }}" type="submit" aria-label="Переключить отметку «{{ habit.name }}»">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty empty-compact">
+          <h3>Привычек нет</h3>
+          <p>Добавьте привычку, чтобы начать заполнять календарь.</p>
+          <a class="btn btn-primary" href="{{ url_for('main.habit_new') }}">Создать привычку</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

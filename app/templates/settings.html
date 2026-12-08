@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Настройки — Привычка{% endblock %}
+{% block topbar %}Настройки{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Аккаунт</div>
+      <h1>Настройки</h1>
+      <p class="subtitle">Профиль, тема, экспорт и управление данными.</p>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <section class="panel">
+      <div class="profile-head">
+        <span class="avatar avatar-lg">{{ current_user.name|initials }}</span>
+        <div>
+          <h2>{{ current_user.name }}</h2>
+          <p class="hint">{{ current_user.email }} · с {{ current_user.created_at|dt }}</p>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('main.settings') }}" class="prefs-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="profile">
+        <div class="field">
+          <label for="name">Имя</label>
+          <input id="name" name="name" type="text" maxlength="120" required value="{{ current_user.name }}">
+          <span class="help">Отображается в приветствии и профиле.</span>
+        </div>
+        <button class="btn btn-primary" type="submit">Сохранить имя</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Оформление</h2></div>
+      <form method="post" action="{{ url_for('main.settings') }}" class="prefs-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="theme">
+        <div class="theme-choices">
+          <label class="theme-option">
+            <input type="radio" name="theme" value="light" {{ 'checked' if current_user.theme == 'light' }}>
+            <span class="theme-preview theme-light"><i></i><i></i><i></i></span>
+            Светлая
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="dark" {{ 'checked' if current_user.theme == 'dark' }}>
+            <span class="theme-preview theme-dark"><i></i><i></i><i></i></span>
+            Тёмная
+          </label>
+        </div>
+        <button class="btn btn-primary" type="submit">Сохранить тему</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Пароль</h2></div>
+      <form method="post" action="{{ url_for('main.settings') }}" class="prefs-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="password">
+        <div class="field">
+          <label for="current_password">Текущий пароль</label>
+          <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="new_password">Новый пароль</label>
+          <input id="new_password" name="new_password" type="password" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="confirm_password">Повторите новый пароль</label>
+          <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Изменить пароль</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Приложение и данные</h2></div>
+      <div class="pwa-box" style="margin-bottom: 14px;">
+        <div>
+          <h3 class="form-section-title">Установить на телефон</h3>
+          <p class="hint">Приложение работает офлайн: оболочка и стили кэшируются.</p>
+        </div>
+        <button class="btn btn-soft" type="button" data-install-pwa hidden>Установить</button>
+      </div>
+      <div class="data-actions">
+        <a class="btn btn-ghost" href="{{ url_for('main.export_json') }}">Экспорт JSON</a>
+        <a class="btn btn-ghost" href="{{ url_for('main.export_csv') }}">Экспорт CSV</a>
+      </div>
+      <div class="mini-stats" style="margin-top: 14px;">
+        <div class="mini-stat"><span>Привычки</span><strong>{{ counts.habits }}</strong></div>
+        <div class="mini-stat"><span>Активные</span><strong>{{ counts.active }}</strong></div>
+        <div class="mini-stat"><span>Отметки</span><strong>{{ counts.checkins }}</strong></div>
+        <div class="mini-stat"><span>Категории</span><strong>{{ counts.categories }}</strong></div>
+      </div>
+      <p class="hint" style="margin-top: 10px;">Напоминания показываются в карточках привычек. Push-уведомления — в следующих версиях.</p>
+    </section>
+
+    <section class="panel danger-panel panel-wide">
+      <h2>Удаление данных</h2>
+      <p class="hint" style="margin-bottom: 12px;">Удаляет все привычки и отметки, но оставляет аккаунт и категории. Действие нельзя отменить — сначала сделайте экспорт.</p>
+      <form method="post" action="{{ url_for('main.settings') }}" data-confirm="Удалить все привычки и отметки? Это действие нельзя отменить.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="clear_data">
+        <input type="hidden" name="confirm" value="yes">
+        <button class="btn btn-danger" type="submit">Удалить все привычки</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

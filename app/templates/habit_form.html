@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редактирование привычки' if mode == 'edit' else 'Новая привычка' }} — Привычка{% endblock %}
+{% block topbar %}{{ 'Редактирование' if mode == 'edit' else 'Новая привычка' }}{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">{{ 'Настройка' if mode == 'edit' else 'Новый шаг' }}</div>
+      <h1>{{ 'Редактировать привычку' if mode == 'edit' else 'Какая привычка?' }}</h1>
+      <p class="subtitle">Чем проще правило, тем легче его соблюдать. Всё можно изменить позже.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.habits') }}">К списку</a>
+    </div>
+  </div>
+
+  <form method="post" class="form-layout" action="{{ url_for('main.habit_edit', habit_id=habit.id) if mode == 'edit' else url_for('main.habit_new') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="panel">
+      <div class="panel-head"><h2>Основное</h2></div>
+      <div class="form-grid">
+        <div class="field field-full">
+          <label for="name">Название</label>
+          <input id="name" name="name" type="text" maxlength="255" required
+                 placeholder="Например, «Пить 8 стаканов воды»" value="{{ form.name }}">
+        </div>
+
+        <div class="field">
+          <label for="category">Категория</label>
+          <select id="category" name="category" required>
+            {% for category in categories %}
+              <option value="{{ category.id }}" {{ 'selected' if form.category == category.id|string }}>{{ category.icon }} {{ category.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="color">Цвет привычки</label>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <input id="color" name="color" type="color" value="{{ form.color }}"
+                   style="width: 52px; height: 42px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--input-bg); cursor: pointer;">
+            <span class="help">Используется в карточках и графиках.</span>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <label>Иконка</label>
+          <div class="icon-picker">
+            {% for icon in icons %}
+              <label class="icon-option">
+                <input type="radio" name="icon" value="{{ icon }}" {{ 'checked' if form.icon == icon }}>
+                <span>{{ icon }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="panel-head" style="margin-bottom: 8px;"><h2>Периодичность</h2></div>
+      <div class="schedule-choices">
+        <label class="schedule-option">
+          <input type="radio" name="schedule_type" value="daily" {{ 'checked' if form.schedule_type == 'daily' }} data-schedule-radio>
+          <span>Каждый день<small>Простая ежедневная привычка</small></span>
+        </label>
+        <label class="schedule-option">
+          <input type="radio" name="schedule_type" value="weekdays" {{ 'checked' if form.schedule_type == 'weekdays' }} data-schedule-radio>
+          <span>По дням недели<small>Например, только по будням</small></span>
+        </label>
+        <label class="schedule-option">
+          <input type="radio" name="schedule_type" value="times" {{ 'checked' if form.schedule_type == 'times' }} data-schedule-radio>
+          <span>N раз в неделю<small>Гибкий график без привязки к дню</small></span>
+        </label>
+      </div>
+
+      <div class="schedule-panel" data-schedule-panel="weekdays" {{ 'hidden' if form.schedule_type != 'weekdays' }}>
+        <div class="field">
+          <label>Дни недели</label>
+          <div class="weekday-choices">
+            {% for index in range(7) %}
+              <label class="weekday-option">
+                <input type="checkbox" name="weekdays" value="{{ index }}" {{ 'checked' if index|string in form.weekdays }}>
+                <span>{{ ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][index] }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <span class="help">Привычка будет появляться только в выбранные дни.</span>
+        </div>
+      </div>
+
+      <div class="schedule-panel" data-schedule-panel="times" {{ 'hidden' if form.schedule_type != 'times' }}>
+        <div class="field" style="max-width: 260px;">
+          <label for="times_per_week">Сколько раз в неделю</label>
+          <input id="times_per_week" name="times_per_week" type="number" min="1" max="7" step="1" value="{{ form.times_per_week }}">
+          <span class="help">От 1 до 7. Неделя считается выполненной, если набрано нужное число отметок.</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="panel-head" style="margin-bottom: 8px;"><h2>Измерение и напоминание</h2></div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="unit">Единица измерения</label>
+          <input id="unit" name="unit" type="text" maxlength="30" list="unit-options" placeholder="стаканы, минуты, страницы" value="{{ form.unit }}">
+          <datalist id="unit-options">
+            <option value="шт./раз">
+            <option value="стаканы">
+            <option value="минуты">
+            <option value="страницы">
+            <option value="дней">
+            <option value="приёмов">
+          </datalist>
+          <span class="help">Оставьте пустым для простой отметки «сделано / не сделано».</span>
+        </div>
+        <div class="field">
+          <label for="target_value">Целевое значение</label>
+          <input id="target_value" name="target_value" type="number" min="1" max="10000" step="1" value="{{ form.target_value }}">
+          <span class="help">Привычка считается выполненной при достижении цели.</span>
+        </div>
+        <div class="field">
+          <label for="reminder_time">Напоминание</label>
+          <input id="reminder_time" name="reminder_time" type="time" value="{{ form.reminder_time }}">
+          <span class="help">Время показывается в карточке. Push-уведомления — в следующих версиях.</span>
+        </div>
+        <div class="field">
+          <label for="allowed_skips">Допустимые пропуски</label>
+          <input id="allowed_skips" name="allowed_skips" type="number" min="0" max="7" step="1" value="{{ form.allowed_skips }}">
+          <span class="help">Сколько пропусков подряд не рвут серию. 0 — строгий режим.</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{ 'Сохранить изменения' if mode == 'edit' else 'Создать привычку' }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('main.habit_detail', habit_id=habit.id) if mode == 'edit' else url_for('main.today') }}">Отмена</a>
+      </div>
+    </div>
+
+    <aside class="form-aside">
+      <section class="panel hint-panel">
+        <h2>Как выбрать правило</h2>
+        <ul class="tip-list">
+          <li><strong>Каждый день</strong> — для воды, лекарств, сна.</li>
+          <li><strong>По дням</strong> — для спортзала по будням или уборки по субботам.</li>
+          <li><strong>N раз в неделю</strong> — когда важен результат, а не конкретный день.</li>
+          <li>Начните с <strong>одной маленькой привычки</strong>: 2 минуты, 1 стакан, 1 страница.</li>
+        </ul>
+      </section>
+
+      {% if mode == 'edit' %}
+        <section class="panel meta-panel">
+          <h2>История</h2>
+          <dl class="meta-list">
+            <div><dt>Создана</dt><dd>{{ habit.created_at|dt }}</dd></div>
+            <div><dt>Отметок</dt><dd>{{ habit.checkins.filter_by(done=True).count() }}</dd></div>
+            <div><dt>Статус</dt><dd>{{ 'В архиве' if habit.archived else 'Активна' }}</dd></div>
+          </dl>
+        </section>
+      {% endif %}
+    </aside>
+  </form>
+
+  {% if mode == 'edit' %}
+    <section class="panel danger-panel" style="margin-top: 20px;">
+      <h2>Опасная зона</h2>
+      <p class="hint" style="margin-bottom: 12px;">Архивирование сохраняет историю. Удаление стирает привычку и все отметки без возможности восстановления.</p>
+      <div class="data-actions" style="margin-bottom: 0;">
+        <form method="post" action="{{ url_for('main.habit_archive', habit_id=habit.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('main.habit_detail', habit_id=habit.id) }}">
+          <button class="btn btn-ghost" type="submit">{{ 'Вернуть из архива' if habit.archived else 'Перенести в архив' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('main.habit_delete', habit_id=habit.id) }}" data-confirm="Удалить привычку «{{ habit.name }}» и всю её историю? Это действие нельзя отменить.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger" type="submit">Удалить навсегда</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var radios = document.querySelectorAll("[data-schedule-radio]");
+    var panels = document.querySelectorAll("[data-schedule-panel]");
+    function sync() {
+      var selected = document.querySelector("[data-schedule-radio]:checked");
+      var value = selected ? selected.value : "daily";
+      panels.forEach(function (panel) {
+        panel.hidden = panel.getAttribute("data-schedule-panel") !== value;
+      });
+    }
+    radios.forEach(function (radio) { radio.addEventListener("change", sync); });
+    sync();
+  })();
+</script>
+{% endblock %}

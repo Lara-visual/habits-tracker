@@ -1,0 +1,50 @@
+{
+  "name": "Привычка — трекер привычек",
+  "short_name": "Привычка",
+  "description": "Трекер привычек с гибким расписанием, сериями, теплокартой и статистикой.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f2f8f4",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/static/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Сегодня",
+      "url": "/",
+      "description": "Привычки на сегодня"
+    },
+    {
+      "name": "Новая привычка",
+      "url": "/habits/new",
+      "description": "Добавить привычку"
+    },
+    {
+      "name": "Календарь",
+      "url": "/calendar",
+      "description": "Теплокарта месяца"
+    }
+  ]
+}

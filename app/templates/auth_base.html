@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#047857">
+  <title>{% block title %}Привычка{% endblock %}</title>
+  <link rel="manifest" href="{{ url_for('main.manifest') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/icon.svg') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="auth-body">
+  <main class="auth-wrap">
+    <section class="auth-brand">
+      <span class="brand-mark brand-mark-lg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z"/><path d="M12 11C12 8 9.8 5.6 6.5 5.6 6.5 8.8 8.7 11 12 11Z"/><path d="M5 21h14"/></svg>
+      </span>
+      <h1>Привычка</h1>
+      <p>Трекер, который помогает держать ритм без давления: маленькие шаги, честные серии и понятная статистика.</p>
+      <ul class="auth-points">
+        <li>Гибкое расписание: каждый день, по дням недели или N раз в неделю</li>
+        <li>Отметки на сегодня и прошлые дни</li>
+        <li>Серии, проценты выполнения и теплокарта</li>
+        <li>Работает как PWA — можно установить на телефон</li>
+      </ul>
+      <div class="auth-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.4 5.2 5.6.7-4.2 3.9 1.1 5.6L12 15.7 7.1 18.4l1.1-5.6L4 8.9l5.6-.7L12 3Z"/></svg>
+        Мягкая мотивация: «лучше, чем вчера»
+      </div>
+    </section>
+
+    <section class="auth-card">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">
+                <span>{{ message }}</span>
+                <button type="button" class="flash-close" data-flash-close aria-label="Закрыть">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

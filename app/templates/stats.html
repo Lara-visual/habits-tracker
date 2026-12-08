@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Статистика — Привычка{% endblock %}
+{% block topbar %}Статистика · {{ total_done }} отметок{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Итоги</div>
+      <h1>Статистика</h1>
+      <p class="subtitle">Не гонитесь за идеалом: смотрите на динамику и на то, что уже получается.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.habit_new') }}">+ Привычка</a>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card stat-accent">
+      <div class="stat-label">Всего отметок</div>
+      <div class="stat-value">{{ total_done }}</div>
+      <div class="stat-note">за всё время</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">За 30 дней</div>
+      <div class="stat-value">{{ last30 }}</div>
+      <div class="stat-note">в среднем {{ avg_day }} в день</div>
+    </div>
+    <div class="stat-card stat-warm">
+      <div class="stat-label">Активных дней</div>
+      <div class="stat-value">{{ active_days }}</div>
+      <div class="stat-note">дней с хотя бы одной отметкой</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Привычек</div>
+      <div class="stat-value">{{ active_count }} <small>в работе</small></div>
+      <div class="stat-note">{{ archive_count }} в архиве</div>
+    </div>
+  </div>
+
+  <section class="panel chart-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Активность за 30 дней</h2>
+        <p class="hint">Сколько привычек отмечено в каждый день. Столбец — сумма по всем привычкам.</p>
+      </div>
+      <div class="chart-legend"><span><i class="legend-bar"></i>Отметки</span></div>
+    </div>
+    <div class="chart-wrap">
+      <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="График активности за 30 дней">
+        {% for line in range(4) %}
+          {% set y = chart.top + (chart.plot_bottom - chart.top) * line / 3 %}
+          <line class="chart-grid" x1="{{ chart.left }}" y1="{{ y }}" x2="{{ chart.width - chart.right }}" y2="{{ y }}"></line>
+          <text class="chart-y" x="{{ chart.left - 7 }}" y="{{ y + 3 }}" text-anchor="end">{{ ((chart.max * (3 - line) / 3)|round|int) }}</text>
+        {% endfor %}
+        {% for bar in chart.bars %}
+          <rect class="chart-bar {{ 'is-today' if bar.is_today }}" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" rx="3"></rect>
+          {% if bar.show_label %}
+            <text class="chart-x {{ 'is-today' if bar.is_today }}" x="{{ bar.x + bar.w / 2 }}" y="{{ chart.height - 14 }}" text-anchor="middle">{{ bar.label }}</text>
+          {% endif %}
+        {% endfor %}
+      </svg>
+    </div>
+  </section>
+
+  <div class="stats-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>Сильные привычки</h2><span class="hint">по серии</span></div>
+      {% if top_habits %}
+        <div class="rank-list">
+          {% for item in top_habits %}
+            {% set habit = item.habit %}
+            <div class="rank-item" style="--habit-color: {{ habit.color }}">
+              <div class="rank-name">
+                <span class="habit-icon habit-icon-sm" style="--habit-color: {{ habit.color }}">{{ habit.icon }}</span>
+                <span><a class="link" href="{{ url_for('main.habit_detail', habit_id=habit.id) }}">{{ habit.name }}</a></span>
+              </div>
+              <span class="rank-value">{{ item.streak }} {{ item.unit }}</span>
+              <div class="rank-bar">
+                <div class="bar-track"><span style="width: {{ item.completion_30 }}%; background: {{ habit.color }}"></span></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="hint" style="margin-top: 12px;">Полоса показывает выполнение за 30 дней.</p>
+      {% else %}
+        <div class="empty empty-compact">
+          <h3>Пока нет данных</h3>
+          <p>Создайте привычку и отметьте первый день.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>По категориям</h2><span class="hint">за 30 дней</span></div>
+      {% if category_stats %}
+        <div class="rank-list">
+          {% for item in category_stats %}
+            <div class="rank-item" style="--habit-color: {{ item.category.color }}">
+              <div class="rank-name">
+                <span style="font-size: 16px;">{{ item.category.icon }}</span>
+                <span>{{ item.category.name }}</span>
+              </div>
+              <span class="rank-value">{{ item.checkins }}</span>
+              <div class="rank-bar">
+                <div class="bar-track"><span style="width: {{ (item.checkins / max_category * 100)|round|int }}%; background: {{ item.category.color }}"></span></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="hint" style="margin-top: 12px;">{{ category_stats|length }} {{ category_stats|length|plural('категория', 'категории', 'категорий') }} с привычками.</p>
+      {% else %}
+        <div class="empty empty-compact">
+          <h3>Категории пусты</h3>
+          <p>Добавьте привычку в одну из категорий.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Лучшие результаты</h2></div>
+      <div class="best-grid">
+        <div class="best-box">
+          <span>День</span>
+          <strong>{% if best_day %}{{ best_day.count }}{% else %}—{% endif %}</strong>
+          <small>{% if best_day %}{{ best_day.date|ru_date }}{% else %}нет отметок{% endif %}</small>
+        </div>
+        <div class="best-box">
+          <span>Неделя</span>
+          <strong>{% if best_week %}{{ best_week.count }}{% else %}—{% endif %}</strong>
+          <small>{% if best_week %}{{ best_week.start|dt }}–{{ best_week.end|dt }}{% else %}нет отметок{% endif %}</small>
+        </div>
+        <div class="best-box">
+          <span>Месяц</span>
+          <strong>{% if best_month %}{{ best_month.count }}{% else %}—{% endif %}</strong>
+          <small>{% if best_month %}{{ best_month.label }}{% else %}нет отметок{% endif %}</small>
+        </div>
+      </div>
+      <div class="insight" style="margin-top: 16px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.4 5.2 5.6.7-4.2 3.9 1.1 5.6L12 15.7 7.1 18.4l1.1-5.6L4 8.9l5.6-.7L12 3Z"/></svg>
+        <p>Лучший день — день с максимальным числом отметок. Если хочется больше, добавьте одну маленькую привычку, а не пять больших.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="calendar-head">
+        <div>
+          <h2>Этот месяц</h2>
+          <p class="hint">Теплокарта по всем активным привычкам.</p>
+        </div>
+        <a class="hint link" href="{{ url_for('main.calendar_view') }}">Открыть календарь →</a>
+      </div>
+      <div class="heatmap">
+        {% for name in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] %}
+          <span class="heat-weekday">{{ name }}</span>
+        {% endfor %}
+        {% for week in month_matrix.weeks %}
+          {% for cell in week %}
+            {% if cell.in_month %}
+              <a class="heat-cell {{ 'is-out' if not cell.in_month }} {{ 'is-today' if cell.is_today }} {{ 'is-future' if cell.future }}"
+                 data-i="{{ cell.intensity }}"
+                 href="{{ url_for('main.calendar_view', month=month.strftime('%Y-%m'), day=cell.date.isoformat()) }}"
+                 title="{{ cell.date|dt }}: {{ cell.done }} из {{ cell.due }}">{{ cell.day }}</a>
+            {% else %}
+              <span class="heat-cell is-out">{{ cell.day }}</span>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

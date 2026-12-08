@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Категории — Привычка{% endblock %}
+{% block topbar %}Категории · {{ items|length }}{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Структура</div>
+      <h1>Категории</h1>
+      <p class="subtitle">Категории помогают группировать привычки. При регистрации создаётся девять базовых.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.habits') }}">К привычкам</a>
+    </div>
+  </div>
+
+  <div class="stats-grid" style="grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Ваши категории</h2>
+        <span class="hint">{{ active_count }} активных привычек</span>
+      </div>
+
+      <form class="category-form" method="post" action="{{ url_for('main.categories') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="field field-name">
+          <label for="new-name">Новая категория</label>
+          <input id="new-name" name="name" type="text" maxlength="120" required placeholder="Например, «Финансы»">
+        </div>
+        <div class="field" style="flex: 0 0 84px;">
+          <label for="new-icon">Иконка</label>
+          <select id="new-icon" name="icon">
+            {% for icon in icons %}
+              <option value="{{ icon }}">{{ icon }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field" style="flex: 0 0 62px;">
+          <label for="new-color">Цвет</label>
+          <input id="new-color" name="color" type="color" value="#10b981" style="width: 46px; height: 42px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--input-bg); cursor: pointer;">
+        </div>
+        <button class="btn btn-primary" type="submit">Добавить</button>
+      </form>
+
+      {% if items %}
+        <div class="category-list">
+          {% for item in items %}
+            {% set category = item.category %}
+            <div class="category-item">
+              <span class="category-item-icon" style="--cat-color: {{ category.color }}">{{ category.icon }}</span>
+              <div class="category-item-body">
+                <strong>{{ category.name }}</strong>
+                <small>
+                  {{ item.habits_active }} активных
+                  {% if item.habits_total != item.habits_active %}· {{ item.habits_total }} всего{% endif %}
+                  {% if category.is_system %}· базовая{% endif %}
+                </small>
+              </div>
+              <form class="category-update" method="post" action="{{ url_for('main.categories') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="category_id" value="{{ category.id }}">
+                <input type="text" name="name" value="{{ category.name }}" maxlength="120" required aria-label="Название категории">
+                <select name="icon" aria-label="Иконка">
+                  {% for icon in icons %}
+                    <option value="{{ icon }}" {{ 'selected' if category.icon == icon }}>{{ icon }}</option>
+                  {% endfor %}
+                </select>
+                <input type="color" name="color" value="{{ category.color }}" aria-label="Цвет">
+                <button class="btn btn-sm btn-soft" type="submit">Сохранить</button>
+              </form>
+              <form method="post" action="{{ url_for('main.categories') }}" data-confirm="Удалить категорию «{{ category.name }}»?{% if item.habits_total %} В ней есть привычки — удаление будет заблокировано.{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="category_id" value="{{ category.id }}">
+                <button class="icon-action danger" type="submit" title="Удалить" aria-label="Удалить категорию">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13"/></svg>
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty empty-compact">
+          <h3>Категорий нет</h3>
+          <p>Добавьте первую категорию через форму выше.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <aside>
+      <section class="panel hint-panel">
+        <h2>Как устроены категории</h2>
+        <ul class="tip-list">
+          <li>Каждая привычка принадлежит ровно одной категории.</li>
+          <li>Удалить категорию с привычками нельзя — сначала перенесите или удалите привычки.</li>
+          <li>Базовые категории можно переименовать и перекрасить.</li>
+          <li>Цвет категории виден в списках и статистике.</li>
+        </ul>
+      </section>
+      <section class="panel">
+        <h2 style="margin-bottom: 8px;">Шпаргалка</h2>
+        <p class="hint">Не создавайте слишком много категорий. 4–6 групп обычно достаточно, чтобы не потеряться.</p>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

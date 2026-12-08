@@ -1,0 +1,38 @@
+{% extends "auth_base.html" %}
+{% block title %}Регистрация — Привычка{% endblock %}
+{% block content %}
+  <h2>Регистрация</h2>
+  <p class="subtitle">Аккаунт создаётся за минуту. Категории по умолчанию добавим сами.</p>
+
+  <form class="auth-form" method="post" action="{{ url_for('auth.register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="name">Имя</label>
+      <input id="name" name="name" type="text" autocomplete="name" required
+             placeholder="Как к вам обращаться" value="{{ name or '' }}">
+    </div>
+
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required
+             placeholder="you@example.com" value="{{ email or '' }}">
+    </div>
+
+    <div class="field">
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required
+             placeholder="Не короче 6 символов">
+    </div>
+
+    <div class="field">
+      <label for="password2">Повторите пароль</label>
+      <input id="password2" name="password2" type="password" autocomplete="new-password" required
+             placeholder="Ещё раз">
+    </div>
+
+    <button class="btn btn-primary btn-block" type="submit">Создать аккаунт</button>
+  </form>
+
+  <p class="auth-alt">Уже есть аккаунт? <a href="{{ url_for('auth.login') }}">Войти</a></p>
+{% endblock %}

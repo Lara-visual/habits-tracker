@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Сегодня — Привычка{% endblock %}
+{% block topbar %}{{ day|ru_date }} · {{ progress.done }} из {{ progress.total }}{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">{{ day|wd_full }}, {{ day|ru_date }}</div>
+      <h1 class="greeting-line">Привет, {{ current_user.name.split(' ')[0] }}!</h1>
+      <p class="subtitle">
+        {% if progress.total == 0 %}
+          Поставьте первую привычку — и начнём с одного маленького шага.
+        {% elif progress.left == 0 %}
+          Все привычки на сегодня отмечены. Отличный ритм!
+        {% else %}
+          Сегодня осталось {{ progress.left }} {{ progress.left|plural('привычка', 'привычки', 'привычек') }}. Не торопитесь — важен ритм, а не идеал.
+        {% endif %}
+      </p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-primary" href="{{ url_for('main.habit_new') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Новая привычка
+      </a>
+    </div>
+  </div>
+
+  <div class="today-grid">
+    <section class="panel progress-panel">
+      <div class="progress-ring" data-progress-ring style="--pct: {{ progress.percent }}">
+        <div class="progress-ring-inner">
+          <strong><span data-progress-percent>{{ progress.percent }}</span><span>%</span></strong>
+          <small>сегодня</small>
+        </div>
+      </div>
+      <div class="progress-copy">
+        <h2 data-progress-title>
+          {% if progress.total == 0 %}Пока пусто
+          {% elif progress.left == 0 %}День закрыт
+          {% else %}Осталось {{ progress.left }}{% endif %}
+        </h2>
+        <p><span data-progress-done>{{ progress.done }}</span> из <span data-progress-total>{{ progress.total }}</span> привычек выполнено.</p>
+        <div class="mini-stats" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="mini-stat">
+            <span>Всего привычек</span>
+            <strong>{{ habits_total }}</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Лучшая серия</span>
+            <strong>{% if top_streak %}{{ top_streak.streak }} <small>{{ top_streak.unit }}</small>{% else %}—{% endif %}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel recommendation tone-{{ comparison.tone }}">
+      <div class="recommendation-icon">
+        {% if comparison.tone == 'good' %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v6h-6"/></svg>
+        {% elif comparison.tone == 'soft' %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 10l7-7 7 7"/></svg>
+        {% else %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.4 5.2 5.6.7-4.2 3.9 1.1 5.6L12 15.7 7.1 18.4l1.1-5.6L4 8.9l5.6-.7L12 3Z"/></svg>
+        {% endif %}
+      </div>
+      <div>
+        <div class="eyebrow">Лучше, чем вчера</div>
+        <h2>{{ comparison.title }}</h2>
+        <p>{{ comparison.text }}</p>
+        <div class="recommendation-meta">
+          <span>Сегодня: {{ done_today }}</span>
+          <span>Вчера: {{ progress.done - comparison.diff }}</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Неделя в ритме</h2>
+        <p class="hint">Сколько привычек закрыто в каждый из последних 7 дней.</p>
+      </div>
+    </div>
+    <div class="week-strip">
+      {% for item in week %}
+        <div class="week-day {{ 'is-today' if item.is_today }}">
+          <span>{{ item.weekday }}</span>
+          <strong>{{ item.done }}/{{ item.due }}</strong>
+          <div class="week-day-bar">
+            <span style="width: {{ (item.done / item.due * 100) if item.due else 0 }}%"></span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Привычки на сегодня</h2>
+        <p class="hint">Отметьте выполненное. Отметку можно снять в любой момент.</p>
+      </div>
+      {% if categories %}
+        <a class="hint link" href="{{ url_for('main.habits') }}">Все привычки →</a>
+      {% endif %}
+    </div>
+
+    {% if cards %}
+      <div class="habit-list">
+        {% for item in cards %}
+          {% set habit = item.habit %}
+          <article class="habit-item {{ 'is-done' if item.done }}" style="--habit-color: {{ habit.color }}" data-habit-row="{{ habit.id }}">
+            {% if habit.measurable %}
+              <form class="measure-form" method="post" action="{{ url_for('main.checkin') }}" data-checkin-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="habit_id" value="{{ habit.id }}">
+                <input type="hidden" name="date" value="{{ day.isoformat() }}">
+                <input type="number" name="value" min="0" max="9999" step="1"
+                       value="{{ item.value }}" aria-label="Значение для «{{ habit.name }}»">
+                <span class="measure-unit">/ {{ habit.target_value }} {{ habit.unit }}</span>
+                <button class="btn btn-sm btn-soft" type="submit">Сохранить</button>
+              </form>
+            {% else %}
+              <form class="inline-form" method="post" action="{{ url_for('main.checkin') }}" data-checkin-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="habit_id" value="{{ habit.id }}">
+                <input type="hidden" name="date" value="{{ day.isoformat() }}">
+                <input type="hidden" name="done" value="{{ '0' if item.done else '1' }}">
+                <button class="habit-check {{ 'is-checked' if item.done }}" type="submit"
+                        aria-label="{{ 'Снять отметку' if item.done else 'Отметить' }} «{{ habit.name }}»">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+                </button>
+              </form>
+            {% endif %}
+
+            <div class="habit-item-body">
+              <div class="habit-item-title">
+                <a href="{{ url_for('main.habit_detail', habit_id=habit.id) }}">{{ habit.name }}</a>
+              </div>
+              <div class="habit-item-meta">
+                <span class="project-chip"><i style="background: {{ habit.category.color }}"></i>{{ habit.category.name }}</span>
+                <span>{{ item.schedule }}</span>
+                {% if habit.schedule_type == 'times' %}
+                  <span>{{ item.weekly }} / {{ habit.times_per_week }} за неделю</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="habit-item-actions">
+              <div class="dot-row" title="Последние 7 дней">
+                {% for dot in item.dots %}
+                  <span class="dot is-{{ dot.status }}" title="{{ dot.date|dt }}"></span>
+                {% endfor %}
+              </div>
+              <span class="streak-chip {{ 'is-zero' if not item.streak }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c1 3-2 4-2 7a4 4 0 0 0 8 0c0-2-1-3-2-4 0 2-2 2-2 0 0-1 0-2-2-3Z"/><path d="M8 15a4 4 0 0 0 8 0"/></svg>
+                {{ item.streak }} {{ item.unit }}
+              </span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      {% if progress.total and progress.left == 0 %}
+        <div class="done-all-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>
+          Все привычки на сегодня закрыты. Можно отдохнуть с чистой совестью.
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21v-8"/><path d="M12 13c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z"/><path d="M12 11C12 8 9.8 5.6 6.5 5.6 6.5 8.8 8.7 11 12 11Z"/></svg>
+        </div>
+        <h3>{% if habits_total %}На сегодня ничего не запланировано{% else %}Начните с одной привычки{% endif %}</h3>
+        <p>
+          {% if habits_total %}
+            По расписанию сегодня выходной. Можно посмотреть календарь или добавить новую привычку.
+          {% else %}
+            Например, «Пить 8 стаканов воды» или «Читать 20 минут». Одна привычка — уже начало.
+          {% endif %}
+        </p>
+        <a class="btn btn-primary" href="{{ url_for('main.habit_new') }}">Добавить привычку</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

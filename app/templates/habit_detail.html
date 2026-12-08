@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}{{ habit.name }} — Привычка{% endblock %}
+{% block topbar %}{{ habit.name }}{% endblock %}
+{% block content %}
+  <div class="detail-hero">
+    <span class="habit-icon habit-icon-lg" style="--habit-color: {{ habit.color }}">{{ habit.icon }}</span>
+    <div class="detail-hero-copy">
+      <div class="eyebrow">{{ habit.category.icon }} {{ habit.category.name }}</div>
+      <h1>{{ habit.name }}</h1>
+      <div class="detail-meta">
+        <span>{{ schedule }}</span>
+        <span>·</span>
+        <span>Создана {{ habit.created_at|dt }}</span>
+        {% if habit.reminder_time %}<span>·</span><span>Напоминание в {{ habit.reminder_time }}</span>{% endif %}
+        {% if habit.archived %}<span class="badge badge-soft">В архиве</span>{% endif %}
+        {% if habit.measurable %}<span class="badge badge-brand">{{ habit.target_value }} {{ habit.unit }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.habit_edit', habit_id=habit.id) }}">Редактировать</a>
+      <a class="btn btn-primary" href="{{ url_for('main.calendar_view', month=month.strftime('%Y-%m'), day=day.isoformat()) }}">Календарь</a>
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric is-hot">
+      <span>Текущая серия</span>
+      <strong>{{ streak }} <small>{{ unit }}</small></strong>
+    </div>
+    <div class="metric">
+      <span>Лучшая серия</span>
+      <strong>{{ best }} <small>{{ unit }}</small></strong>
+    </div>
+    <div class="metric">
+      <span>Всего отметок</span>
+      <strong>{{ total_done }}</strong>
+    </div>
+    <div class="metric">
+      <span>{% if weekly is not none %}За эту неделю{% else %}За 7 дней{% endif %}</span>
+      <strong>{% if weekly is not none %}{{ weekly }} <small>/ {{ habit.times_per_week }}</small>{% else %}{{ c7 }}<small>%</small>{% endif %}</strong>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div>
+      <section class="panel">
+        <div class="calendar-head">
+          <div>
+            <div class="eyebrow">Теплокарта</div>
+            <h2 class="calendar-title">{{ month|month_ru }} {{ month.year }}</h2>
+          </div>
+          <div class="calendar-nav">
+            <a class="icon-btn" href="{{ url_for('main.habit_detail', habit_id=habit.id, month=matrix.prev) }}" aria-label="Предыдущий месяц">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>
+            </a>
+            <a class="icon-btn" href="{{ url_for('main.habit_detail', habit_id=habit.id, month=matrix.next) }}" aria-label="Следующий месяц">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="heatmap">
+          {% for name in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] %}
+            <span class="heat-weekday">{{ name }}</span>
+          {% endfor %}
+          {% for week in matrix.weeks %}
+            {% for cell in week %}
+              {% if cell.in_month %}
+                <a class="heat-cell {{ 'is-out' if not cell.in_month }} {{ 'is-selected' if cell.date == selected_day }} {{ 'is-today' if cell.is_today }} {{ 'is-future' if cell.future }}"
+                   data-i="{{ cell.intensity }}"
+                   href="{{ url_for('main.habit_detail', habit_id=habit.id, month=month.strftime('%Y-%m'), day=cell.date.isoformat()) }}"
+                   title="{{ cell.date|dt }}: {{ cell.done }} из {{ cell.due }}">{{ cell.day }}</a>
+              {% else %}
+                <span class="heat-cell is-out">{{ cell.day }}</span>
+              {% endif %}
+            {% endfor %}
+          {% endfor %}
+        </div>
+
+        <div class="heat-legend">
+          <span>Меньше</span>
+          <i style="background: color-mix(in srgb, var(--danger) 8%, var(--card-soft)); border: 1px solid var(--line);"></i>
+          <i style="background: color-mix(in srgb, var(--accent) 20%, var(--card));"></i>
+          <i style="background: color-mix(in srgb, var(--accent) 42%, var(--card));"></i>
+          <i style="background: color-mix(in srgb, var(--accent) 68%, var(--card));"></i>
+          <i style="background: var(--accent-strong);"></i>
+          <span>Больше</span>
+        </div>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Последние 30 дней</h2>
+            <p class="hint">Высота столбца — выполнена ли привычка в этот день.</p>
+          </div>
+          <div class="chart-legend"><span><i class="legend-bar"></i>Отметка</span></div>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="График отметок за 30 дней">
+            {% for line in range(3) %}
+              {% set y = chart.top + (chart.plot_bottom - chart.top) * line / 2 %}
+              <line class="chart-grid" x1="{{ chart.left }}" y1="{{ y }}" x2="{{ chart.width - chart.right }}" y2="{{ y }}"></line>
+            {% endfor %}
+            {% for bar in chart.bars %}
+              <rect class="chart-bar {{ 'is-today' if bar.is_today }}" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" rx="3"></rect>
+              {% if bar.show_label %}
+                <text class="chart-x {{ 'is-today' if bar.is_today }}" x="{{ bar.x + bar.w / 2 }}" y="{{ chart.height - 14 }}" text-anchor="middle">{{ bar.label }}</text>
+              {% endif %}
+            {% endfor %}
+          </svg>
+        </div>
+      </section>
+    </div>
+
+    <div class="detail-side">
+      <section class="panel">
+        <div class="day-panel-title">
+          <h2>{{ selected_day|wd }}, {{ selected_day|ru_date }}</h2>
+          {% if selected_checkin and selected_checkin.done %}
+            <span class="badge badge-brand">Выполнено</span>
+          {% elif selected_day == day %}
+            <span class="badge badge-soft">Сегодня</span>
+          {% endif %}
+        </div>
+
+        <div class="day-editor">
+          <span class="habit-icon habit-icon-sm" style="--habit-color: {{ habit.color }}">{{ habit.icon }}</span>
+          <div class="day-editor-body">
+            <strong>{{ habit.name }}</strong>
+            <small>
+              {% if selected_checkin and selected_checkin.done %}
+                Отмечено{% if habit.measurable %}: {{ selected_checkin.value }} {{ habit.unit }}{% endif %}
+              {% elif selected_day > day %}
+                Будущая дата — отметить нельзя
+              {% else %}
+                Нет отметки
+              {% endif %}
+            </small>
+          </div>
+          {% if selected_day <= day %}
+            <form method="post" action="{{ url_for('main.checkin') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="habit_id" value="{{ habit.id }}">
+              <input type="hidden" name="date" value="{{ selected_day.isoformat() }}">
+              <input type="hidden" name="done" value="{{ '0' if selected_checkin and selected_checkin.done else '1' }}">
+              <input type="hidden" name="next" value="{{ url_for('main.habit_detail', habit_id=habit.id, month=month.strftime('%Y-%m'), day=selected_day.isoformat()) }}">
+              <button class="habit-check {{ 'is-checked' if selected_checkin and selected_checkin.done }}" type="submit" aria-label="Переключить отметку">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        {% if habit.measurable and selected_day <= day %}
+          <form class="measure-form" method="post" action="{{ url_for('main.checkin') }}" style="margin-bottom: 14px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="habit_id" value="{{ habit.id }}">
+            <input type="hidden" name="date" value="{{ selected_day.isoformat() }}">
+            <input type="hidden" name="next" value="{{ url_for('main.habit_detail', habit_id=habit.id, month=month.strftime('%Y-%m'), day=selected_day.isoformat()) }}">
+            <input type="number" name="value" min="0" max="9999" step="1" value="{{ selected_checkin.value if selected_checkin else 0 }}" aria-label="Значение">
+            <span class="measure-unit">из {{ habit.target_value }} {{ habit.unit }}</span>
+            <button class="btn btn-sm btn-soft" type="submit">Записать</button>
+          </form>
+        {% endif %}
+
+        <div class="divider" style="margin: 14px 0;"></div>
+
+        <h3 style="margin-bottom: 8px;">Выполнение</h3>
+        <div class="habit-bars">
+          <div class="habit-bar-line">
+            <span>7 дн.</span>
+            <div class="bar-track"><span style="width: {{ c7 }}%; background: {{ habit.color }}"></span></div>
+            <strong>{{ c7 }}%</strong>
+          </div>
+          <div class="habit-bar-line">
+            <span>15 дн.</span>
+            <div class="bar-track"><span style="width: {{ c15 }}%; background: {{ habit.color }}"></span></div>
+            <strong>{{ c15 }}%</strong>
+          </div>
+          <div class="habit-bar-line">
+            <span>30 дн.</span>
+            <div class="bar-track"><span style="width: {{ c30 }}%; background: {{ habit.color }}"></span></div>
+            <strong>{{ c30 }}%</strong>
+          </div>
+        </div>
+        <p class="hint" style="margin-top: 10px;">Процент считается от запланированных дней, а не от календарных.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head" style="margin-bottom: 6px;">
+          <h2>Последние отметки</h2>
+          <span class="hint">{{ total_done }} всего</span>
+        </div>
+        {% if history %}
+          <div class="history-list">
+            {% for row in history %}
+              <div class="history-item">
+                <span class="history-date">{{ row.date|wd }}, {{ row.date|ru_date }}</span>
+                <span class="history-value">{% if habit.measurable %}{{ row.value }} {{ habit.unit }}{% else %}✓{% endif %}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty empty-compact">
+            <h3>Отметок пока нет</h3>
+            <p>Нажмите на кружок выше, чтобы отметить первый день.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="panel danger-panel">
+        <h2>Управление</h2>
+        <p class="hint" style="margin-bottom: 12px;">В архиве привычка не появляется в «Сегодня», но история сохраняется.</p>
+        <div class="data-actions" style="margin-bottom: 0;">
+          <form method="post" action="{{ url_for('main.habit_archive', habit_id=habit.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('main.habit_detail', habit_id=habit.id) }}">
+            <button class="btn btn-ghost" type="submit">{{ 'Вернуть в работу' if habit.archived else 'В архив' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('main.habit_delete', habit_id=habit.id) }}" data-confirm="Удалить привычку «{{ habit.name }}» и всю её историю? Это действие нельзя отменить.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger" type="submit">Удалить</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}
